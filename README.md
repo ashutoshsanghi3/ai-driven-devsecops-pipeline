@@ -1,51 +1,73 @@
-# Spring Boot Hello World
+# AI-Driven Policy-as-Code & Infrastructure Governance Gate
 
-**A simple Spring Boot 2.x app to send hello world message to a user**
+An intelligent Shift-Left security pipeline built on modern cloud-native principles. This project replaces a legacy Jenkins workflow with a modern **GitHub Actions CI/CD pipeline** featuring an automated, AI-powered security gate driven by the **Gemini API**.
 
-## How to Run Application
+---
 
-**Start the application using any of the commands mentioned below**
+## Project Objective
+The pipeline secures container deployments on AWS EC2 by checking code modifications and configurations *before* any builds occur. A custom Python script (`review.py`) sends changes to Gemini to semantically check for vulnerabilities. If a breach is found, the pipeline exits with error status `1`, blocking the build/deploy workflow.
 
-> **Note:** First two commands need to run inside the root folder of this project i.e inside the **spring-boot-hello-world** folder
+---
 
+## Directory Structure
+```
+.
+├── .github/
+│   └── workflows/
+│       └── deploy.yml          # Combined GitHub Actions pipeline
+├── src/                        # Spring Boot 2.x Java Application source
+├── Dockerfile                  # Container blueprint (Intentionally insecure)
+├── review.py                   # Python automation script calling the Gemini API
+├── pom.xml                     # Maven project configuration
+├── PROJECT_SUMMARY.md          # Technical overview & interview preparation guide
+└── README.md                   # Project documentation (This file)
+```
 
-- **Using maven** <br/>``` mvn spring-boot:run```
+---
 
+## How It Works
 
-- **From jar file**
-  Create a jar file using '**mvn clean install**' command and then execute
-  <br/>```java -jar target/spring-boot-2-hello-world-1.0.2-SNAPSHOT.jar```
+1. **Security Gate (Shift-Left):** Runs on push/PR events. It analyzes `Dockerfile` and git changes (`git diff`) using `review.py` via the Gemini `gemini-1.5-flash` model.
+2. **Build and Push:** Only executes if the security scan passes. Packages the application with Maven, builds the Docker container, and publishes it to Docker Hub.
+3. **EC2 Deployment:** SSHs into your AWS EC2 instance, dynamically provisions/configures Docker if needed, pulls the fresh image, and recycles the container.
 
+---
 
-- **Directly from IDE**
-  <br/>```Right click on HelloWorldApplication.java and click on 'Run' option```
-  <br/><br/>
+## Configuration & Prerequisites
 
-> **Note:** By default spring boot application starts on port number 8080. If port 8080 is occupied in your system then you can change the port number by uncommenting and updating the **server.port** property inside the **application.properties** file that is available inside the **src > main > resources** folder.
+### 1. GitHub Repository Secrets
+Add the following secrets to your GitHub repository under **Settings > Secrets and variables > Actions > Repository secrets**:
 
-<br/>
+* `GEMINI_API_KEY`: API Key for Google Gemini.
+* `DOCKER_HUB_USERNAME`: Your Docker Hub username.
+* `DOCKER_HUB_TOKEN`: Docker Hub Personal Access Token (PAT).
+* `EC2_HOST_IP`: Public IP of your EC2 instance.
+* `EC2_SSH_USER`: The username for SSH (e.g. `ec2-user` or `ubuntu`).
+* `EC2_SSH_KEY`: The private SSH Key to connect to the EC2 instance.
 
-**Send an HTTP GET request to '/hello' endpoint using any of the two methods**
+### 2. Local Testing (Optional)
+To test the security gate locally:
+```bash
+# Set your Gemini API Key
+export GEMINI_API_KEY="your-api-key"
 
-- **Browser or REST client**
-  <br/>```http://localhost:8080/hello```
+# Install dependencies
+pip install google-genai
 
+# Run the review script
+python review.py
+```
 
-- **cURL**
-  <br/>```curl --request GET 'http://localhost:8080/hello'```
+---
 
+## Future Scopes & Extensions
 
-## How to Run Unit Test Cases
+### 1. Pre-Compile Code Verification & Syntax Scanning
+Currently, the pipeline detects configuration issues and credential leaks. A highly valuable future scope is using the Gemini API to scan Java source code changes for **syntax errors, compiler breaks, or obvious logic bugs** before running Maven.
+* *Benefit:* Starting a Maven runner and building a container is computationally expensive and slow (taking several minutes). Running a lightweight Python task to verify syntax with Gemini takes under 3 seconds. Catching code issues here dramatically reduces runner costs and speeds up developer feedback loops.
 
-**Run the test cases using any of the commands mentioned below**
+### 2. Self-Healing CI/CD Pipelines
+Expand `review.py` to not only detect breaches but also generate corrective code suggestions (e.g., generating the secure non-root `Dockerfile`). The pipeline could automatically create a new branch or commit the fixes back to the PR branch using a Git bot, streamlining remediation.
 
-> **Note:** These commands need to run inside the root folder of this project i.e inside the **spring-boot-hello-world** folder
-
-- **To run all the test cases**
-  <br/>```mvn test```
-
-
-- **To run a particular test class**
-  <br/>```mvn -Dtest=HelloWorldControllerTest test```
-  <br/>or
-  <br/>```mvn -Dtest=HelloWorldApplicationTests test```
+### 3. Comprehensive Infrastructure-as-Code (IaC) Audits
+Introduce scanning for Terraform, CloudFormation, or Kubernetes manifests, letting Gemini perform risk assessments on open network ports, default credentials, or over-privileged IAM roles before provisioning cloud infrastructure.

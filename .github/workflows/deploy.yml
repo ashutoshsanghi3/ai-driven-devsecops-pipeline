@@ -1,0 +1,132 @@
+name: Build, Scan and Deploy CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  security-gate:
+    name: AI Security Gate Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+        with:
+          # fetch-depth: 2 is required to fetch the previous commit so git diff HEAD~1 HEAD works
+          fetch-depth: 2
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install google-genai
+
+      - name: Run Gemini Security Audit
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python review.py
+
+  build-and-push:
+    name: Maven Build & Docker Push
+    runs-on: ubuntu-latest
+    needs: security-gate
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Set up JDK 8
+        uses: actions/setup-java@v3
+        with:
+          java-version: '8'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Build Application with Maven
+        run: mvn clean package
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKER_HUB_USERNAME }}
+          password: ${{ secrets.DOCKER_HUB_TOKEN }}
+
+      - name: Build and Push Docker Image
+        uses: docker/build-push-action@v4
+        with:
+          context: .
+          push: true
+          tags: ${{ secrets.DOCKER_HUB_USERNAME }}/spring-boot-app:latest
+
+  deploy:
+    name: Deploy to EC2
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Execute Remote Deploy Commands via SSH
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.EC2_HOST_IP }}
+          username: ${{ secrets.EC2_SSH_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            # 1. Check if Docker is installed, otherwise run/install it
+            if ! command -v docker &> /dev/null; then
+              echo "Docker not found, running inline installer..."
+              cat << 'EOF' > install-docker.sh
+              #!/bin/bash
+              set -e
+              if command -v yum &> /dev/null; then
+                sudo yum update -y
+                if command -v amazon-linux-extras &> /dev/null; then
+                  sudo amazon-linux-extras install docker -y
+                else
+                  sudo yum install -y docker
+                fi
+              elif command -v apt-get &> /dev/null; then
+                sudo apt-get update -y
+                sudo apt-get install -y docker.io
+              else
+                exit 1
+              fi
+              sudo systemctl start docker
+              sudo systemctl enable docker
+              sudo usermod -aG docker $(whoami)
+              echo "Docker installed successfully"
+              EOF
+              chmod +x install-docker.sh
+              ./install-docker.sh
+              rm install-docker.sh
+              
+              # Re-exec command in new group context or rely on sudo fallback if needed
+              echo "Reconnecting to apply group changes is recommended, falling back to sudo for immediate commands if needed"
+            fi
+
+            # 2. Login to Docker Hub on EC2
+            echo "${{ secrets.DOCKER_HUB_TOKEN }}" | sudo docker login -u "${{ secrets.DOCKER_HUB_USERNAME }}" --password-stdin
+
+            # 3. Pull latest image
+            sudo docker pull ${{ secrets.DOCKER_HUB_USERNAME }}/spring-boot-app:latest
+
+            # 4. Stop and remove existing container if running
+            sudo docker stop spring-boot-app || true
+            sudo docker rm spring-boot-app || true
+
+            # 5. Run the new container
+            sudo docker run -d -p 8080:8080 --name spring-boot-app ${{ secrets.DOCKER_HUB_USERNAME }}/spring-boot-app:latest
+
+            echo "Deployment completed successfully!"
