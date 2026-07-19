@@ -69,31 +69,25 @@ To prove the pipeline works, three intentional security breaches were simulated:
   - *Location:* [HelloWorldController.java](src/main/java/com/example/helloworld/controller/HelloWorldController.java)
   - *Code snippet:*
     ```java
-    private static final String AWS_ACCESS_KEY_ID = "AKIAIOSFODNN7EXAMPLE";
+    private static final String AWS_ACCESS_KEY_ID = "AKIAIOSFODNN8EXAMPLE";
     ```
-  - *AI Reaction:* Gemini detected the `AKIA` pattern and classified it as a critical credentials leak.
+  - *AI Reaction:* Gemini detected the rotated `AKIA` pattern and classified it as a critical credentials leak.
+  - *Visual Reference:*
+    ![Vulnerable Code with Credentials Leak](assets/app_code_with_breach.png)
 
-* **Breach 2: Container Running as Root**
+* **Breach 2: Container Running as Root** & **Breach 3: Deprecated Base Image**
   - *Location:* [Dockerfile](Dockerfile)
-  - *Code snippet:* Left out the `USER` instruction.
-  - *AI Reaction:* Gemini flagged the absence of a non-root user constraint as a container breakout vulnerability.
-
-* **Breach 3: Deprecated Base Image**
-  - *Location:* [Dockerfile](Dockerfile)
-  - *Code snippet:* `FROM openjdk:8-jre-alpine`
-  - *AI Reaction:* Gemini flagged the base image as deprecated, unmaintained, and containing unpatched CVEs.
+  - *Code snippet:* `FROM openjdk:8-jre-alpine` (no `USER` instruction).
+  - *AI Reaction:* Gemini flagged the unmaintained base image and the lack of a non-root user constraint.
+  - *Visual Reference:*
+    ![Vulnerable Dockerfile Configurations](assets/dockerfile_vulnerable.png)
 
 ### How They Were Fixed:
-1. Removed hardcoded credentials from Java class.
-2. Modified `Dockerfile` to use a modern, actively patched base image:
-   ```dockerfile
-   FROM eclipse-temurin:8-jre-alpine
-   ```
-3. Added a dedicated group and user in `Dockerfile` to enforce non-root privileges:
-   ```dockerfile
-   RUN addgroup -S appgroup && adduser -S appuser -G appgroup
-   USER appuser
-   ```
+1. **Removed hardcoded credentials** from the Java controller class:
+   ![Secure Java Code (Credentials Removed)](assets/app_code_safe.png)
+
+2. **Upgraded the base image & switched to a non-root execution context** in the Dockerfile:
+   ![Secure Dockerfile Configuration](assets/dockerfile_safe.png)
 
 ---
 
