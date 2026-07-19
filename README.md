@@ -25,11 +25,24 @@ The pipeline secures container deployments on AWS EC2 by checking code modificat
 
 ---
 
-## How It Works
+## CI/CD Pipeline Workflow (Step-by-Step)
 
-1. **Security Gate (Shift-Left):** Runs on push/PR events. It analyzes `Dockerfile` and git changes (`git diff`) using `review.py` via the Gemini `gemini-3.5-flash` model.
-2. **Build and Push:** Only executes if the security scan passes. Packages the application with Maven, builds the Docker container, and publishes it to Docker Hub.
-3. **EC2 Deployment:** SSHs into your AWS EC2 instance, dynamically provisions/configures Docker if needed, pulls the fresh image, and recycles the container.
+The GitHub Actions workflow (`.github/workflows/deploy.yml`) is split into three sequential, dependent jobs:
+
+```mermaid
+graph TD
+    A[Code Push / PR] --> B[Job 1: AI Security Gate]
+    B -->|Scan Dockerfile & git diff| C{Breaches Found?}
+    C -->|Yes: CRITICAL_SECURITY_BREACH| D[Fail Pipeline & Block Deploy]
+    C -->|No: SAFE| E[Job 2: Maven Build & Docker Push]
+    E -->|Build Jar & Docker Image| F[Push to Docker Hub]
+    F --> G[Job 3: SSH Deploy to EC2]
+    G -->|Pull Container & Restart| H[Live App Updated]
+```
+
+1. **AI Security Gate (`security-gate`):** Runs on push/PR events. It checks out repository files with a fetch depth of 2 (to enable `git diff` checking against the previous commit), and runs `review.py` which audits the code changes using the Gemini `gemini-3.5-flash` model.
+2. **Build and Push (`build-and-push`):** Only executes if the security scan passes (`SAFE`). It compiles the application (`mvn clean package`) using JDK 8, builds the Docker container, and publishes it to Docker Hub.
+3. **EC2 Deployment (`deploy`):** SSHs into your AWS EC2 instance, dynamically installs Docker if missing, pulls the fresh image from Docker Hub, and recycles the container.
 
 ---
 
