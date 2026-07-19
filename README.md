@@ -27,7 +27,7 @@ The pipeline secures container deployments on AWS EC2 by checking code modificat
 
 ## How It Works
 
-1. **Security Gate (Shift-Left):** Runs on push/PR events. It analyzes `Dockerfile` and git changes (`git diff`) using `review.py` via the Gemini `gemini-1.5-flash` model.
+1. **Security Gate (Shift-Left):** Runs on push/PR events. It analyzes `Dockerfile` and git changes (`git diff`) using `review.py` via the Gemini `gemini-2.5-flash` model.
 2. **Build and Push:** Only executes if the security scan passes. Packages the application with Maven, builds the Docker container, and publishes it to Docker Hub.
 3. **EC2 Deployment:** SSHs into your AWS EC2 instance, dynamically provisions/configures Docker if needed, pulls the fresh image, and recycles the container.
 

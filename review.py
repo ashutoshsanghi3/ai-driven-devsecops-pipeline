@@ -82,9 +82,9 @@ def main():
 
     print("Sending files and code changes to Gemini for security scanning...")
     try:
-        # Use the standard gemini-1.5-flash model via the client
+        # Use the standard gemini-2.5-flash model via the client
         response = client.models.generate_content(
-            model="gemini-1.5-flash",
+            model="gemini-2.5-flash",
             contents=prompt
         )
         
