@@ -71,3 +71,18 @@ Expand `review.py` to not only detect breaches but also generate corrective code
 
 ### 3. Comprehensive Infrastructure-as-Code (IaC) Audits
 Introduce scanning for Terraform, CloudFormation, or Kubernetes manifests, letting Gemini perform risk assessments on open network ports, default credentials, or over-privileged IAM roles before provisioning cloud infrastructure.
+
+---
+
+## Visual Proof & Pipeline Runs
+
+Here is the AI Security Gate in action, catching the intentional vulnerabilities and blocking the CI/CD pipeline:
+
+### 1. Pipeline Blocked (Job Failed)
+The `AI Security Gate Scan` failed, preventing the subsequent build, push, and deploy jobs from executing:
+![Pipeline Blocked](assets/pipeline_failed.png)
+
+### 2. Gemini Security Audit Report
+The logs show Gemini detecting the exposed AWS credentials and the insecure Docker container:
+![Gemini Security Audit Report Page 1](assets/security_report1.png)
+![Gemini Security Audit Report Page 2](assets/security_report2.png)
