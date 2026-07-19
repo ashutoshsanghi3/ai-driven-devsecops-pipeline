@@ -63,7 +63,7 @@ graph TD
 
 ## 5. Security Breaches Simulated & Resolved
 
-To prove the pipeline works, two intentional security breaches were simulated:
+To prove the pipeline works, three intentional security breaches were simulated:
 
 * **Breach 1: Hardcoded AWS Key ID & Secret Access Key**
   - *Location:* [HelloWorldController.java](src/main/java/com/example/helloworld/controller/HelloWorldController.java)
@@ -78,9 +78,18 @@ To prove the pipeline works, two intentional security breaches were simulated:
   - *Code snippet:* Left out the `USER` instruction.
   - *AI Reaction:* Gemini flagged the absence of a non-root user constraint as a container breakout vulnerability.
 
+* **Breach 3: Deprecated Base Image**
+  - *Location:* [Dockerfile](Dockerfile)
+  - *Code snippet:* `FROM openjdk:8-jre-alpine`
+  - *AI Reaction:* Gemini flagged the base image as deprecated, unmaintained, and containing unpatched CVEs.
+
 ### How They Were Fixed:
 1. Removed hardcoded credentials from Java class.
-2. Modified `Dockerfile` to create a dedicated group and user:
+2. Modified `Dockerfile` to use a modern, actively patched base image:
+   ```dockerfile
+   FROM eclipse-temurin:8-jre-alpine
+   ```
+3. Added a dedicated group and user in `Dockerfile` to enforce non-root privileges:
    ```dockerfile
    RUN addgroup -S appgroup && adduser -S appuser -G appgroup
    USER appuser
@@ -114,3 +123,11 @@ The `AI Security Gate Scan` failed, preventing the subsequent build, push, and d
 The logs show Gemini detecting the exposed AWS credentials and the insecure Docker container:
 ![Gemini Security Audit Report Page 1](assets/security_report1.png)
 ![Gemini Security Audit Report Page 2](assets/security_report2.png)
+
+### 3. Pipeline Failure Summary
+In a test run, the pipeline successfully blocked deployment when the following issues were introduced:
+* **AWS Credentials Exposure:** Hardcoded dummy AWS Access Key ID (`AKIAIOSFODNN8EXAMPLE`) and Secret Access Key detected in `HelloWorldController.java`.
+* **Insecure Container Privileges:** The `Dockerfile` omitted the `USER` instruction, running the application container as `root`.
+* **Deprecated Base Image:** The base image used `openjdk:8-jre-alpine` which is deprecated and unpatched.
+
+The AI printed `CRITICAL_SECURITY_BREACH` and terminated the execution with exit code `1`, halting the rest of the jobs.

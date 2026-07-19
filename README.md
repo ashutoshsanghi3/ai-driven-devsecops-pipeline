@@ -86,3 +86,11 @@ The `AI Security Gate Scan` failed, preventing the subsequent build, push, and d
 The logs show Gemini detecting the exposed AWS credentials and the insecure Docker container:
 ![Gemini Security Audit Report Page 1](assets/security_report1.png)
 ![Gemini Security Audit Report Page 2](assets/security_report2.png)
+
+### 3. Pipeline Failure Summary
+In a test run, the pipeline successfully blocked deployment when the following issues were introduced:
+* **AWS Credentials Exposure:** Hardcoded dummy AWS Access Key ID (`AKIAIOSFODNN8EXAMPLE`) and Secret Access Key detected in `HelloWorldController.java`.
+* **Insecure Container Privileges:** The `Dockerfile` omitted the `USER` instruction, running the application container as `root`.
+* **Deprecated Base Image:** The base image used `openjdk:8-jre-alpine` which is deprecated and unpatched.
+
+The AI printed `CRITICAL_SECURITY_BREACH` and terminated the execution with exit code `1`, halting the rest of the jobs.
