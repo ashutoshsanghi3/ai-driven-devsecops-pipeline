@@ -97,29 +97,38 @@ To prove the pipeline works, three intentional security breaches were simulated:
 
 ---
 
----
-
 ## 6. Visual Proof & Pipeline Runs
 
+### Phase 1: Security Gate Blocks Vulnerable Commit (Failure State)
 Here is the AI Security Gate in action, catching the intentional vulnerabilities and blocking the CI/CD pipeline:
 
-### 1. Pipeline Blocked (Job Failed)
-The `AI Security Gate Scan` failed, preventing the subsequent build, push, and deploy jobs from executing:
-![Pipeline Blocked](assets/pipeline_failed.png)
+1. **Pipeline Blocked (Job Failed):**
+   The `AI Security Gate Scan` failed, preventing the subsequent build, push, and deploy jobs from executing:
+   ![Pipeline Blocked](assets/pipeline_failed.png)
 
-### 2. Gemini Security Audit Report
-The logs show Gemini detecting the exposed AWS credentials and the insecure Docker container:
-![Gemini Security Audit Report Page 1](assets/security_report1.png)
-![Gemini Security Audit Report Page 2](assets/security_report2.png)
+2. **Gemini Security Audit Report Logs:**
+   The logs show Gemini detecting the exposed AWS credentials and the insecure Docker container:
+   ![Gemini Security Audit Report Page 1](assets/security_report1.png)
+   ![Gemini Security Audit Report Page 2](assets/security_report2.png)
 
-### 3. Pipeline Failure Summary
-In a test run, the pipeline successfully blocked deployment when the following issues were introduced:
-* **AWS Credentials Exposure:** Hardcoded dummy AWS Access Key ID (`AKIAIOSFODNN8EXAMPLE`) and Secret Access Key detected in `HelloWorldController.java`.
-* **Insecure Container Privileges:** The `Dockerfile` omitted the `USER` instruction, running the application container as `root`.
-* **Deprecated Base Image:** The base image used `openjdk:8-jre-alpine` which is deprecated and unpatched.
+3. **Pipeline Failure Summary:**
+   In a test run, the pipeline successfully blocked deployment when the following issues were introduced:
+   * **AWS Credentials Exposure:** Hardcoded dummy AWS Access Key ID (`AKIAIOSFODNN8EXAMPLE`) and Secret Access Key detected in `HelloWorldController.java`.
+   * **Insecure Container Privileges:** The `Dockerfile` omitted the `USER` instruction, running the application container as `root`.
+   * **Deprecated Base Image:** The base image used `openjdk:8-jre-alpine` which is deprecated and unpatched.
 
-The AI printed `CRITICAL_SECURITY_BREACH` and terminated the execution with exit code `1`, halting the rest of the jobs.
+   The AI printed `CRITICAL_SECURITY_BREACH` and terminated the execution with exit code `1`, halting the rest of the jobs.
 
+### Phase 2: Secure Code Passes Pipeline (Success State)
+Once the vulnerabilities were resolved (removing the keys and switching the base image & user):
+
+1. **Pipeline Runs Successfully:**
+   The pipeline executes successfully through all stages (AI Security Gate, Maven Build, Docker Build & Push, and EC2 Deployment):
+   ![Pipeline Working](assets/pipeline_working.png)
+
+2. **Container Running Securely on Target EC2 Host:**
+   `docker ps` and `docker logs` showing the application context successfully initialized and running on the target server under the secure `appuser` (non-root) context:
+   ![Container Running Securely](assets/container_started.png)
 
 
 ## 7. Common Interview Questions & Answers
