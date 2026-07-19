@@ -60,20 +60,6 @@ python review.py
 
 ---
 
-## Future Scopes & Extensions
-
-### 1. Pre-Compile Code Verification & Syntax Scanning
-Currently, the pipeline detects configuration issues and credential leaks. A highly valuable future scope is using the Gemini API to scan Java source code changes for **syntax errors, compiler breaks, or obvious logic bugs** before running Maven.
-* *Benefit:* Starting a Maven runner and building a container is computationally expensive and slow (taking several minutes). Running a lightweight Python task to verify syntax with Gemini takes under 3 seconds. Catching code issues here dramatically reduces runner costs and speeds up developer feedback loops.
-
-### 2. Self-Healing CI/CD Pipelines
-Expand `review.py` to not only detect breaches but also generate corrective code suggestions (e.g., generating the secure non-root `Dockerfile`). The pipeline could automatically create a new branch or commit the fixes back to the PR branch using a Git bot, streamlining remediation.
-
-### 3. Comprehensive Infrastructure-as-Code (IaC) Audits
-Introduce scanning for Terraform, CloudFormation, or Kubernetes manifests, letting Gemini perform risk assessments on open network ports, default credentials, or over-privileged IAM roles before provisioning cloud infrastructure.
-
----
-
 ## Visual Proof & Pipeline Runs
 
 Here is the AI Security Gate in action, catching the intentional vulnerabilities and blocking the CI/CD pipeline:
@@ -94,3 +80,18 @@ In a test run, the pipeline successfully blocked deployment when the following i
 * **Deprecated Base Image:** The base image used `openjdk:8-jre-alpine` which is deprecated and unpatched.
 
 The AI printed `CRITICAL_SECURITY_BREACH` and terminated the execution with exit code `1`, halting the rest of the jobs.
+
+---
+
+## Future Scopes & Extensions
+
+### 1. Pre-Compile Code Verification & Syntax Scanning
+Currently, the pipeline detects configuration issues and credential leaks. A highly valuable future scope is using the Gemini API to scan Java source code changes for **syntax errors, compiler breaks, or obvious logic bugs** before running Maven.
+* *Benefit:* Starting a Maven runner and building a container is computationally expensive and slow (taking several minutes). Running a lightweight Python task to verify syntax with Gemini takes under 3 seconds. Catching code issues here dramatically reduces runner costs and speeds up developer feedback loops.
+
+### 2. Self-Healing CI/CD Pipelines
+Expand `review.py` to not only detect breaches but also generate corrective code suggestions (e.g., generating the secure non-root `Dockerfile`). The pipeline could automatically create a new branch or commit the fixes back to the PR branch using a Git bot, streamlining remediation.
+
+### 3. Comprehensive Infrastructure-as-Code (IaC) Audits
+Introduce scanning for Terraform, CloudFormation, or Kubernetes manifests, letting Gemini perform risk assessments on open network ports, default credentials, or over-privileged IAM roles before provisioning cloud infrastructure.
+

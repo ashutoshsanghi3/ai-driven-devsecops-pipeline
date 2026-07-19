@@ -97,21 +97,9 @@ To prove the pipeline works, three intentional security breaches were simulated:
 
 ---
 
-## 6. Common Interview Questions & Answers
-
-### Q1: Why use an LLM (Gemini) for security audits instead of standard scanners like Trivy or GitGuardian?
-> **Answer:** Standard static analysis tools use regex rules or database signatures. They are great for known vulnerabilities but struggle with semantic context. For example, if a developer writes an insecure custom authentication logic or hides a database password in an unusual format, regex scanners might miss it. Gemini looks at the code *semantically* (like a security engineer doing a peer review) and understands intent, which catches more logical design flaws and complex vulnerabilities.
-
-### Q2: What are the security risks of putting an LLM directly in the pipeline gate?
-> **Answer:** The two main risks are **hallucinations** (false positives/negatives) and **latency/cost**. 
-> * *Mitigation:* We run a fast, low-cost model (`gemini-3.5-flash`) that takes less than 3 seconds per run. We structure the prompt strictly so it searches for deterministic patterns and outputs explicit keywords (`SAFE` or `CRITICAL_SECURITY_BREACH`) to keep pipeline exits reliable. We also treat GenAI as a *layered* control alongside standard SAST/DAST tools, not a replacement.
-
-### Q3: How does the pipeline behave if the Gemini API goes down?
-> **Answer:** In our `review.py` script, we catch any API connectivity or query exceptions. When an exception occurs, the script prints the error and exits with code `1`. In a production DevSecOps pipeline, we choose to fail-closed (block the build) for high-security environments, or fail-open (log warning and proceed) if developer velocity is the highest priority. Here, we implemented fail-closed to guarantee zero breaches slip into production.
-
 ---
 
-## 7. Visual Proof & Pipeline Runs
+## 6. Visual Proof & Pipeline Runs
 
 Here is the AI Security Gate in action, catching the intentional vulnerabilities and blocking the CI/CD pipeline:
 
@@ -131,3 +119,18 @@ In a test run, the pipeline successfully blocked deployment when the following i
 * **Deprecated Base Image:** The base image used `openjdk:8-jre-alpine` which is deprecated and unpatched.
 
 The AI printed `CRITICAL_SECURITY_BREACH` and terminated the execution with exit code `1`, halting the rest of the jobs.
+
+
+
+## 7. Common Interview Questions & Answers
+
+### Q1: Why use an LLM (Gemini) for security audits instead of standard scanners like Trivy or GitGuardian?
+> **Answer:** Standard static analysis tools use regex rules or database signatures. They are great for known vulnerabilities but struggle with semantic context. For example, if a developer writes an insecure custom authentication logic or hides a database password in an unusual format, regex scanners might miss it. Gemini looks at the code *semantically* (like a security engineer doing a peer review) and understands intent, which catches more logical design flaws and complex vulnerabilities.
+
+### Q2: What are the security risks of putting an LLM directly in the pipeline gate?
+> **Answer:** The two main risks are **hallucinations** (false positives/negatives) and **latency/cost**. 
+> * *Mitigation:* We run a fast, low-cost model (`gemini-3.5-flash`) that takes less than 3 seconds per run. We structure the prompt strictly so it searches for deterministic patterns and outputs explicit keywords (`SAFE` or `CRITICAL_SECURITY_BREACH`) to keep pipeline exits reliable. We also treat GenAI as a *layered* control alongside standard SAST/DAST tools, not a replacement.
+
+### Q3: How does the pipeline behave if the Gemini API goes down?
+> **Answer:** In our `review.py` script, we catch any API connectivity or query exceptions. When an exception occurs, the script prints the error and exits with code `1`. In a production DevSecOps pipeline, we choose to fail-closed (block the build) for high-security environments, or fail-open (log warning and proceed) if developer velocity is the highest priority. Here, we implemented fail-closed to guarantee zero breaches slip into production.
+
