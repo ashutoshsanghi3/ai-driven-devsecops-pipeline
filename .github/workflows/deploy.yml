@@ -84,36 +84,22 @@ jobs:
           username: ${{ secrets.EC2_SSH_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
-            # 1. Check if Docker is installed, otherwise run/install it
+            # 1. Install Docker if not already present
             if ! command -v docker &> /dev/null; then
-              echo "Docker not found, running inline installer..."
-              cat << 'EOF' > install-docker.sh
-              #!/bin/bash
-              set -e
-              if command -v yum &> /dev/null; then
-                sudo yum update -y
-                if command -v amazon-linux-extras &> /dev/null; then
-                  sudo amazon-linux-extras install docker -y
-                else
-                  sudo yum install -y docker
-                fi
+              echo "Docker not found. Installing..."
+              if command -v amazon-linux-extras &> /dev/null; then
+                sudo amazon-linux-extras install docker -y
+              elif command -v yum &> /dev/null; then
+                sudo yum install -y docker
               elif command -v apt-get &> /dev/null; then
-                sudo apt-get update -y
-                sudo apt-get install -y docker.io
+                sudo apt-get update -y && sudo apt-get install -y docker.io
               else
-                exit 1
+                echo "Unsupported OS. Cannot install Docker." && exit 1
               fi
               sudo systemctl start docker
               sudo systemctl enable docker
               sudo usermod -aG docker $(whoami)
-              echo "Docker installed successfully"
-              EOF
-              chmod +x install-docker.sh
-              ./install-docker.sh
-              rm install-docker.sh
-              
-              # Re-exec command in new group context or rely on sudo fallback if needed
-              echo "Reconnecting to apply group changes is recommended, falling back to sudo for immediate commands if needed"
+              echo "Docker installed successfully."
             fi
 
             # 2. Login to Docker Hub on EC2
@@ -130,3 +116,4 @@ jobs:
             sudo docker run -d -p 8080:8080 --name spring-boot-app ${{ secrets.DOCKER_HUB_USERNAME }}/spring-boot-app:latest
 
             echo "Deployment completed successfully!"
+
